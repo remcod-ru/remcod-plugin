@@ -4,6 +4,7 @@
   ".mcp.json",
   "NOTICE.md",
   "README.md",
+  "helpers/directory-results.mjs",
   "helpers/estimate-readback.mjs",
   "helpers/execution-progress.mjs",
   "helpers/material-takeoff.mjs",
