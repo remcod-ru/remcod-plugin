@@ -16,14 +16,15 @@ export function summarizeDirectory({ tool, input = {}, pages }) {
     throw new TypeError('Expected list_projects or list_estimates, input and pages.');
   }
   const filters = key === 'projects' ? ['query', 'status'] : ['query', 'status', 'projectId'];
-  const allowed = [...filters, 'limit'];
+  const allowed = [...filters, 'limit', 'includeTotal'];
   if (Object.keys(input).some(field => !allowed.includes(field))) throw new TypeError('Invalid initial directory filters.');
   const rows = new Map();
   const seenCursors = new Set();
   let pageCount = 0;
   let nextCursor = null;
+  let totalCount;
   const summary = (complete, reason = null) => ({
-    complete, reason, pageCount, readCount: rows.size, nextCursor, items: [...rows.values()],
+    complete, reason, pageCount, readCount: rows.size, totalCount, nextCursor, items: [...rows.values()],
   });
   for (const [index, page] of pages.entries()) {
     const request = page?.input;
@@ -45,6 +46,10 @@ export function summarizeDirectory({ tool, input = {}, pages }) {
         (input.projectId !== undefined && item.projectId !== input.projectId) ||
         (input.status !== undefined && item.status !== input.status))) {
       return summary(false, 'invalid_rows');
+    }
+    if (index === 0 && request.includeTotal === true && Number.isSafeInteger(result.totalCount)) {
+      const countMatchesPage = meta.hasMore ? result.totalCount > result[key].length : result.totalCount === result[key].length;
+      if (countMatchesPage) totalCount = result.totalCount;
     }
     for (const item of result[key]) {
       // Count a moving record once. Money and other unrelated fields stay out of the directory.

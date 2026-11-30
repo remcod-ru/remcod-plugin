@@ -52,3 +52,15 @@ test('drops off-site links and detects rows outside the requested status', () =>
   page.response.projects[0].status = 'archived';
   assert.equal(run().reason, 'invalid_rows');
 });
+
+test('keeps the server count separate from the number of downloaded records', () => {
+  const page = { input: { ...input, includeTotal: true, limit: 1 }, response: { ...first.response, totalCount: 1649 } };
+  const run = () => summarizeDirectory({ tool: 'list_projects', input: page.input, pages: [page] });
+  assert.equal(run().readCount, 1);
+  assert.equal(run().totalCount, 1649);
+  assert.equal(run().complete, false);
+  page.response.totalCount = 1;
+  assert.equal(run().totalCount, undefined);
+  page.response = { projects: [], pageInfo: { hasMore: false, nextCursor: null }, totalCount: 0 };
+  assert.equal(run().totalCount, 0);
+});
