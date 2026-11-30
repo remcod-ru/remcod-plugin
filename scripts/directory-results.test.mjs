@@ -19,6 +19,8 @@ test('counts distinct directory records through the explicit final page', () => 
 test('distinguishes a confirmed empty result from an old or truncated response', () => {
   const base = { tool: 'list_estimates', input: { projectId: 'p' } };
   const summarize = response => summarizeDirectory({ ...base, pages: [{ input: base.input, response }] });
+  const estimate = { id: 'e', title: 'Отделка', projectId: 'p', project: { id: 'p', title: 'Дом на Ленина' } };
+  assert.equal(summarize({ estimates: [estimate], pageInfo: { hasMore: false, nextCursor: null } }).items[0].projectTitle, 'Дом на Ленина');
   assert.equal(summarize({ estimates: [], pageInfo: { hasMore: false, nextCursor: null } }).complete, true);
   assert.equal(summarize({ estimates: [] }).complete, false);
   assert.equal(summarize({ truncated: true, estimates: [], pageInfo: { hasMore: false, nextCursor: null } }).complete, false);

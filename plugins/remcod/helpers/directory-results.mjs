@@ -48,8 +48,9 @@ export function summarizeDirectory({ tool, input = {}, pages }) {
     }
     for (const item of result[key]) {
       // Count a moving record once. Money and other unrelated fields stay out of the directory.
-      const { id, title, projectId, status, version, address, href } = item;
-      rows.set(id, { id, title, projectId, status, version, address, href: cardPath(href) ?? rows.get(id)?.href });
+      const { id, title, projectId, project, status, version, address, href } = item;
+      const projectTitle = project?.id === projectId && typeof project?.title === 'string' ? project.title : undefined;
+      rows.set(id, { id, title, projectId, projectTitle, status, version, address, href: cardPath(href) ?? rows.get(id)?.href });
     }
     pageCount++;
     nextCursor = meta.nextCursor;
