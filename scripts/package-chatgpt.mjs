@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { constants } from "node:fs";
-import { access, copyFile, lstat, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { access, chmod, copyFile, lstat, mkdir, mkdtemp, readFile, rm, utimes } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
@@ -35,6 +35,8 @@ const staging = await mkdtemp(join(tmpdir(), "remcod-plugin-chatgpt-"));
 try {
   const files = JSON.parse(await readFile(join(root, "scripts/package-files.json"), "utf8"));
   assert.ok(Array.isArray(files) && files.length > 0 && new Set(files).size === files.length, "invalid package inventory");
+  const directories = new Set([manifest.name]);
+  const archiveTime = new Date("1980-01-01T00:00:00Z");
   for (const file of files) {
     const parts = file.split("/");
     assert.ok(parts.every(part => /^[.A-Za-z0-9_-]+$/u.test(part) && part !== "." && part !== ".."), "invalid package path");
@@ -46,10 +48,28 @@ try {
     const target = join(staging, manifest.name, file);
     await mkdir(dirname(target), { recursive: true });
     await copyFile(source, target);
+    await chmod(target, 0o644);
+    await utimes(target, archiveTime, archiveTime);
+    for (let i = 1; i < parts.length; i++) {
+      directories.add([manifest.name, ...parts.slice(0, i)].join("/"));
+    }
   }
+  // Stage only approved files; remove filesystem metadata and ordering as
+  // sources of checksum drift between otherwise identical package builds.
+  for (const directory of directories) {
+    const staged = join(staging, directory);
+    await chmod(staged, 0o755);
+    await utimes(staged, archiveTime, archiveTime);
+  }
+  const expectedEntries = [
+    ...[...directories].map(directory => directory + "/"),
+    ...files.map(file => manifest.name + "/" + file),
+  ].sort();
   const archive = join(staging, "package.zip");
-  const zipped = spawnSync("zip", ["-q", "-r", archive, manifest.name], {
+  const zipped = spawnSync("zip", ["-X", "-q", archive, "-@"], {
     cwd: staging,
+    env: { ...process.env, TZ: "UTC" },
+    input: expectedEntries.join("\n") + "\n",
     encoding: "utf8",
   });
   if (zipped.error) throw zipped.error;
@@ -60,7 +80,7 @@ try {
   if (listing.status !== 0) throw new Error(listing.stderr || "unzip listing failed");
 
   const entries = listing.stdout.split(/\r?\n/u).filter(Boolean);
-  assert.deepEqual(entries.filter(entry => !entry.endsWith("/")).sort(), files.map(file => `${manifest.name}/${file}`).sort());
+  assert.deepEqual(entries.sort(), expectedEntries);
   const roots = new Set(entries.map((entry) => entry.split("/")[0]));
   assert.deepEqual([...roots], [manifest.name], "archive must contain exactly one plugin directory");
   assert.ok(entries.includes(`${manifest.name}/plugin.json`), "plugin.json must be inside the plugin directory");

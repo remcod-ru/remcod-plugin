@@ -16,11 +16,11 @@ assert.equal(brand.displayName, 'ГЕНПОДРЯД');
 assert.equal(brand.websiteURL, 'https://buildgen.ru');
 assert.equal(brand.privacyPolicyURL, 'https://buildgen.ru/legal/privacy');
 assert.equal(brand.termsOfServiceURL, 'https://buildgen.ru/legal/terms');
-assert.match(plugin.description, /Genpodrad/u);
+assert.match(plugin.description, /General Contracting/u);
 assert.match(plugin.description, /Разработчик REMCOD/u);
 assert.match(plugin.version, /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
 const releaseNotes = await readFile(join(root, 'RELEASE.md'), 'utf8');
-assert.equal(releaseNotes.split(/\r?\n/u)[0], `# Genpodrad Plugin ${plugin.version}`, 'Release notes must match manifest version');
+assert.equal(releaseNotes.split(/\r?\n/u)[0], `# General Contracting Plugin ${plugin.version}`, 'Release notes must match manifest version');
 assert.ok((await readFile(join(pluginRoot, 'README.md'), 'utf8')).includes(`**Версия:** ${plugin.version}.`), 'Package README version must match manifest');
 assert.ok(plugin.extensions['com.openai'].interface.shortDescription.length <= 30);
 assert.deepEqual(Object.keys(mcp.mcpServers), ['remcod']);
@@ -75,7 +75,7 @@ for (const dir of await readdir(join(pluginRoot, 'skills'))) {
 }
 assert.deepEqual([...routed], [], 'Index must refer to installed skills');
 assert.ok(inventory.includes('skills/remcod-mcp-compatibility/SKILL.md'));
-assert.match(skillIndex, /Genpodrad/u);
+assert.match(skillIndex, /General Contracting/u);
 assert.match(skillIndex, /https:\/\/app\.buildgen\.ru\/api\/mcp/u);
 async function walk(directory, relative = '') {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
