@@ -1,31 +1,35 @@
 {
   "name": "remcod",
-  "version": "0.7.1",
-  "description": "Сметы, допработы, остаток выполнения в ценах заказчика, технологические карты и расчёт материалов. Проекты, отчёты, акты и финансы REMCOD через MCP.",
+  "version": "0.8.0",
+  "description": "ГЕНПОДРЯД (Genpodrad) — управление строительными проектами, сметами, задачами, отчётами, актами и финансами через MCP. Разработчик REMCOD.",
   "author": {
     "name": "Волков Виталий Викторович",
     "url": "https://remcod.ru"
   },
-  "homepage": "https://app.buildgen.ru",
+  "homepage": "https://buildgen.ru",
   "skills": "./skills/",
   "interface": {
-    "displayName": "REMCOD",
-    "shortDescription": "Проекты, сметы, отчёты и финансы",
-    "longDescription": "Навыки для работы с данными строительных и ремонтных проектов REMCOD через официальный MCP: сводки и риски проектов, задачи и график, сметы и прайсы, отчёты о выполнении и акты, деньги и баланс заказчика, комплектация, контрагенты и база знаний. Доступ определяется правами пользователя в выбранной организации; любые изменения готовятся черновиком и применяются только после подтверждения.",
+    "displayName": "ГЕНПОДРЯД",
+    "shortDescription": "Проекты, сметы и финансы",
+    "longDescription": "ГЕНПОДРЯД (Genpodrad) — приложение для управления ремонтом, строительством и дизайном. Разработчик — REMCOD. Работайте с проектами, сметами, задачами, актами, отчётами, финансами и комплектацией через MCP. Нужна учётная запись Генподряд; доступ ограничен организацией, ролью и разрешениями. Запись через подтверждаемые черновики; банковские платежи не выполняются.",
     "developerName": "ИП Волков Виталий Викторович",
     "category": "Productivity",
     "capabilities": [
       "Read",
       "Write"
     ],
-    "websiteURL": "https://app.buildgen.ru",
-    "privacyPolicyURL": "https://app.buildgen.ru/legal/privacy",
-    "termsOfServiceURL": "https://app.buildgen.ru/legal/terms",
+    "websiteURL": "https://buildgen.ru",
+    "privacyPolicyURL": "https://buildgen.ru/legal/privacy",
+    "termsOfServiceURL": "https://buildgen.ru/legal/terms",
     "defaultPrompt": [
-      "Покажи сводку по моим проектам в REMCOD.",
+      "Покажи сводку по моим проектам в ГЕНПОДРЯД.",
       "Сколько работ осталось по смете в ценах заказчика? Покажи план и факт.",
       "Какой баланс заказчика по проекту и что списано по отчётам?"
     ]
   },
-  "mcpServers": "./.mcp.json"
+  "mcpServers": "./.mcp.json",
+  "keywords": [
+    "genpodrad",
+    "buildgen"
+  ]
 }
