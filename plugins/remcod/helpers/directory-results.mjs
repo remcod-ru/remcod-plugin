@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { decodeMcpObject } from './mcp-result.mjs';
 
 const listKeys = new Map([['list_projects', 'projects'], ['list_estimates', 'estimates']]);
 
@@ -8,7 +9,7 @@ function cardPath(value) {
       !/[\\\u0000-\u001f\u007f]/u.test(value)) return value;
 }
 
-// The caller supplies decoded service responses and the inputs actually sent.
+// The caller supplies raw MCP or decoded service responses and the inputs actually sent.
 // Only rows reached from the first page of one query can establish completeness.
 export function summarizeDirectory({ tool, input = {}, pages }) {
   const key = listKeys.get(tool);
@@ -35,8 +36,8 @@ export function summarizeDirectory({ tool, input = {}, pages }) {
         (index === 0 && ['limit', 'includeTotal'].some(field => input[field] !== undefined && request[field] !== input[field]))) {
       return summary(false, 'request_mismatch');
     }
-    const result = page.response;
-    if (!result || result.error || result.isError || result.ok === false || result.truncated || result.complete === false || !Array.isArray(result[key])) {
+    const result = decodeMcpObject(page.response);
+    if (!result || !Array.isArray(result[key])) {
       return summary(false, 'page_unavailable');
     }
     const meta = result.pageInfo;
