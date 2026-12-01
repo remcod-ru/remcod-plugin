@@ -23,6 +23,7 @@ export function summarizeDirectory({ tool, input = {}, pages }) {
   let pageCount = 0;
   let nextCursor = null;
   let totalCount;
+  let countInvalid = false;
   const summary = (complete, reason = null) => ({
     complete, reason, pageCount, readCount: rows.size, totalCount, nextCursor, items: [...rows.values()],
   });
@@ -30,11 +31,12 @@ export function summarizeDirectory({ tool, input = {}, pages }) {
     const request = page?.input;
     if (!request || typeof request !== 'object' || Array.isArray(request) ||
         Object.keys(request).some(field => ![...allowed, 'cursor'].includes(field)) ||
-        (request.cursor ?? null) !== nextCursor || filters.some(field => request[field] !== input[field])) {
+        (request.cursor ?? null) !== nextCursor || filters.some(field => request[field] !== input[field]) ||
+        (index === 0 && ['limit', 'includeTotal'].some(field => input[field] !== undefined && request[field] !== input[field]))) {
       return summary(false, 'request_mismatch');
     }
     const result = page.response;
-    if (!result || result.error || result.isError || result.truncated || result.complete === false || !Array.isArray(result[key])) {
+    if (!result || result.error || result.isError || result.ok === false || result.truncated || result.complete === false || !Array.isArray(result[key])) {
       return summary(false, 'page_unavailable');
     }
     const meta = result.pageInfo;
@@ -42,14 +44,16 @@ export function summarizeDirectory({ tool, input = {}, pages }) {
         (meta.hasMore ? typeof meta.nextCursor !== 'string' || !meta.nextCursor.trim() : meta.nextCursor !== null)) {
       return summary(false, 'pagination_unconfirmed');
     }
-    if (result[key].some(item => typeof item?.id !== 'string' || !item.id || typeof item.title !== 'string' ||
+    if (result[key].some(item => typeof item?.id !== 'string' || !item.id.trim() || typeof item.title !== 'string' ||
         (input.projectId !== undefined && item.projectId !== input.projectId) ||
         (input.status !== undefined && item.status !== input.status))) {
       return summary(false, 'invalid_rows');
     }
-    if (index === 0 && request.includeTotal === true && Number.isSafeInteger(result.totalCount)) {
-      const countMatchesPage = meta.hasMore ? result.totalCount > result[key].length : result.totalCount === result[key].length;
+    if (index === 0 && request.includeTotal === true && Object.hasOwn(result, 'totalCount')) {
+      const countMatchesPage = Number.isSafeInteger(result.totalCount) && result.totalCount >= 0 &&
+        (meta.hasMore ? result.totalCount > result[key].length : result.totalCount === result[key].length);
       if (countMatchesPage) totalCount = result.totalCount;
+      else countInvalid = true;
     }
     for (const item of result[key]) {
       // Count a moving record once. Money and other unrelated fields stay out of the directory.
@@ -63,7 +67,7 @@ export function summarizeDirectory({ tool, input = {}, pages }) {
       if (index !== pages.length - 1) return summary(false, 'pages_after_end');
       // A cursor traversal is not a stable snapshot. When the first-page
       // count contradicts the distinct final rows, do not claim a full list.
-      if (totalCount !== undefined && totalCount !== rows.size) return summary(false, 'count_mismatch');
+      if (countInvalid || (totalCount !== undefined && totalCount !== rows.size)) return summary(false, 'count_mismatch');
       return summary(true);
     }
     if (seenCursors.has(nextCursor) || !result[key].length) {
