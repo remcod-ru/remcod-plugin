@@ -10,9 +10,17 @@ const json = async name => JSON.parse(await readFile(join(root, name), 'utf8'));
 const plugin = await json('plugins/remcod/plugin.json');
 const mcp = await json('plugins/remcod/mcp.json');
 assert.equal(plugin.name, 'remcod');
+assert.equal(plugin.homepage, 'https://buildgen.ru');
+const brand = plugin.extensions['com.openai'].interface;
+assert.equal(brand.displayName, 'ГЕНПОДРЯД');
+assert.equal(brand.websiteURL, 'https://buildgen.ru');
+assert.equal(brand.privacyPolicyURL, 'https://buildgen.ru/legal/privacy');
+assert.equal(brand.termsOfServiceURL, 'https://buildgen.ru/legal/terms');
+assert.match(plugin.description, /Genpodrad/u);
+assert.match(plugin.description, /Разработчик REMCOD/u);
 assert.match(plugin.version, /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
 const releaseNotes = await readFile(join(root, 'RELEASE.md'), 'utf8');
-assert.equal(releaseNotes.split(/\r?\n/u)[0], `# REMCOD Plugin ${plugin.version}`, 'Release notes must match manifest version');
+assert.equal(releaseNotes.split(/\r?\n/u)[0], `# Genpodrad Plugin ${plugin.version}`, 'Release notes must match manifest version');
 assert.ok((await readFile(join(pluginRoot, 'README.md'), 'utf8')).includes(`**Версия:** ${plugin.version}.`), 'Package README version must match manifest');
 assert.ok(plugin.extensions['com.openai'].interface.shortDescription.length <= 30);
 assert.deepEqual(Object.keys(mcp.mcpServers), ['remcod']);
@@ -21,10 +29,16 @@ for (const name of ['.codex-plugin', '.claude-plugin']) {
   const compatibility = await json(`plugins/remcod/${name}/plugin.json`);
   assert.equal(compatibility.name, plugin.name);
   assert.equal(compatibility.version, plugin.version);
+  assert.equal(compatibility.homepage, plugin.homepage);
+  assert.equal(compatibility.description, plugin.description);
 }
 const endpoint = mcp.mcpServers.remcod.url;
 const codex = await json('plugins/remcod/.codex-plugin/plugin.json');
 const claude = await json('plugins/remcod/.claude-plugin/plugin.json');
+assert.equal(codex.interface.displayName, brand.displayName);
+assert.equal(codex.interface.websiteURL, brand.websiteURL);
+assert.equal(codex.interface.privacyPolicyURL, brand.privacyPolicyURL);
+assert.equal(codex.interface.termsOfServiceURL, brand.termsOfServiceURL);
 assert.equal(codex.mcpServers, './.mcp.json');
 assert.equal(codex.skills, './skills/');
 assert.deepEqual((await json('plugins/remcod/.mcp.json')).mcpServers, { remcod: { type: 'http', url: endpoint, oauth_resource: endpoint } });
@@ -32,7 +46,10 @@ assert.deepEqual(claude.mcpServers, { remcod: { type: 'http', url: endpoint } })
 for (const name of ['.agents/plugins/marketplace.json', '.claude-plugin/marketplace.json']) {
   const market = await json(name);
   assert.equal(market.plugins.length, 1);
-  if (name.startsWith('.claude-plugin')) assert.equal(market.plugins[0].version, plugin.version);
+  if (name.startsWith('.claude-plugin')) {
+    assert.equal(market.plugins[0].version, plugin.version);
+    assert.equal(market.plugins[0].description, plugin.description);
+  } else assert.equal(market.interface.displayName, brand.displayName);
   const source = market.plugins[0].source;
   assert.equal(typeof source === 'string' ? source : source.path, './plugins/remcod');
 }
@@ -57,6 +74,9 @@ for (const dir of await readdir(join(pluginRoot, 'skills'))) {
   skillCount++;
 }
 assert.deepEqual([...routed], [], 'Index must refer to installed skills');
+assert.ok(inventory.includes('skills/remcod-mcp-compatibility/SKILL.md'));
+assert.match(skillIndex, /Genpodrad/u);
+assert.match(skillIndex, /https:\/\/app\.buildgen\.ru\/api\/mcp/u);
 async function walk(directory, relative = '') {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     if (relative === '' && entry.name === '.git') continue;

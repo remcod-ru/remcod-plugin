@@ -1,15 +1,17 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "remcod",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "repository": "https://github.com/remcod-ru/remcod-plugin",
-  "description": "Сметы, допработы, остаток выполнения в ценах заказчика, технологические карты и расчёт материалов. Проекты, отчёты, акты и финансы REMCOD через MCP.",
+  "description": "ГЕНПОДРЯД (Genpodrad) — управление строительными проектами, сметами, задачами, отчётами, актами и финансами через MCP. Разработчик REMCOD.",
   "author": {
     "name": "Волков Виталий Викторович",
     "url": "https://remcod.ru"
   },
-  "homepage": "https://app.buildgen.ru",
+  "homepage": "https://buildgen.ru",
   "keywords": [
+    "genpodrad",
+    "buildgen",
     "remcod",
     "construction",
     "projects",
@@ -20,20 +22,20 @@
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "REMCOD",
+        "displayName": "ГЕНПОДРЯД",
         "shortDescription": "Проекты, сметы и финансы",
-        "longDescription": "REMCOD помогает работать с данными строительных и ремонтных проектов: получать сводки, находить задачи, проверять сметы и анализировать финансовые операции. Для доступа требуется учётная запись REMCOD и разрешение на выбранную организацию. Набор доступных операций определяется текущими правами пользователя. Изменения проходят существующее согласование черновика; действия записи выполняются только после подтверждения пользователя. Плагин не проводит банковские платежи и не заменяет профессиональную проверку сметы или документа.",
+        "longDescription": "ГЕНПОДРЯД (Genpodrad) — приложение для управления ремонтом, строительством и дизайном. Разработчик — REMCOD. Работайте с проектами, сметами, задачами, актами, отчётами, финансами и комплектацией через MCP. Нужна учётная запись Генподряд; доступ ограничен организацией, ролью и разрешениями. Запись через подтверждаемые черновики; банковские платежи не выполняются.",
         "developerName": "ИП Волков Виталий Викторович",
         "category": "Productivity",
         "capabilities": [
           "Read",
           "Write"
         ],
-        "websiteURL": "https://app.buildgen.ru",
-        "privacyPolicyURL": "https://app.buildgen.ru/legal/privacy",
-        "termsOfServiceURL": "https://app.buildgen.ru/legal/terms",
+        "websiteURL": "https://buildgen.ru",
+        "privacyPolicyURL": "https://buildgen.ru/legal/privacy",
+        "termsOfServiceURL": "https://buildgen.ru/legal/terms",
         "defaultPrompt": [
-          "Покажи сводку по моим проектам в REMCOD.",
+          "Покажи сводку по моим проектам в ГЕНПОДРЯД.",
           "Сколько работ осталось по смете в ценах заказчика? Покажи план и факт.",
           "Подготовь финансовую сводку по выбранному проекту."
         ]
