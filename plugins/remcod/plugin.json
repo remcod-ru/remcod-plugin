@@ -1,9 +1,9 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "remcod",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "repository": "https://github.com/remcod-ru/remcod-plugin",
-  "description": "Проекты, сметы, отчёты с файлами и оплатой, акты, PDF, комплектация, прайсы, аналитика и база знаний REMCOD через MCP и подтверждаемые черновики.",
+  "description": "Сметы, допработы, остаток выполнения в ценах заказчика, технологические карты и расчёт материалов. Проекты, отчёты, акты и финансы REMCOD через MCP.",
   "author": {
     "name": "Волков Виталий Викторович",
     "url": "https://remcod.ru"
@@ -34,7 +34,7 @@
         "termsOfServiceURL": "https://app.buildgen.ru/legal/terms",
         "defaultPrompt": [
           "Покажи сводку по моим проектам в REMCOD.",
-          "Сравни версии сметы выбранного проекта.",
+          "Сколько работ осталось по смете в ценах заказчика? Покажи план и факт.",
           "Подготовь финансовую сводку по выбранному проекту."
         ]
       }

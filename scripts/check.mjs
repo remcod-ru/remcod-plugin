@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFile, readdir, lstat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
@@ -18,18 +19,41 @@ for (const name of ['.codex-plugin', '.claude-plugin']) {
   assert.equal(compatibility.name, plugin.name);
   assert.equal(compatibility.version, plugin.version);
 }
+const endpoint = mcp.mcpServers.remcod.url;
+const codex = await json('plugins/remcod/.codex-plugin/plugin.json');
+const claude = await json('plugins/remcod/.claude-plugin/plugin.json');
+assert.equal(codex.mcpServers, './.mcp.json');
+assert.equal(codex.skills, './skills/');
+assert.deepEqual((await json('plugins/remcod/.mcp.json')).mcpServers, { remcod: { type: 'http', url: endpoint, oauth_resource: endpoint } });
+assert.deepEqual(claude.mcpServers, { remcod: { type: 'http', url: endpoint } });
 for (const name of ['.agents/plugins/marketplace.json', '.claude-plugin/marketplace.json']) {
   const market = await json(name);
   assert.equal(market.plugins.length, 1);
+  if (name.startsWith('.claude-plugin')) assert.equal(market.plugins[0].version, plugin.version);
   const source = market.plugins[0].source;
   assert.equal(typeof source === 'string' ? source : source.path, './plugins/remcod');
 }
+const skillIndex = await readFile(join(pluginRoot, 'skills/remcod-index/SKILL.md'), 'utf8');
+const inventory = await json('scripts/package-files.json');
+for (const required of ['plugin.json', 'mcp.json', '.mcp.json', '.codex-plugin/plugin.json', '.claude-plugin/plugin.json']) {
+  assert.ok(inventory.includes(required), `Missing compatibility file: ${required}`);
+}
+for (const helper of await readdir(join(pluginRoot, 'helpers'))) {
+  assert.ok(inventory.includes(`helpers/${helper}`), `Missing packaged helper: ${helper}`);
+}
+const routed = new Set([...skillIndex.matchAll(/`(remcod-[a-z0-9-]+)`/gu)].map(match => match[1]));
 let skillCount = 0;
 for (const dir of await readdir(join(pluginRoot, 'skills'))) {
   const text = await readFile(join(pluginRoot, 'skills', dir, 'SKILL.md'), 'utf8');
-  assert.ok(text.startsWith(`---\nname: ${dir}\ndescription: `), dir);
+  const header = /^---\nname: ([a-z0-9-]+)\ndescription: ([^\n]+)\n---\n/u.exec(text);
+  assert.equal(header?.[1], dir, `Invalid skill header: ${dir}`);
+  // This package uses plain, single-line YAML descriptions.
+  assert.doesNotMatch(header[2], /:\s|(?:^|\s)#/u, `Invalid plain YAML description: ${dir}`);
+  assert.ok(inventory.includes(`skills/${dir}/SKILL.md`), dir);
+  if (dir !== 'remcod-index') assert.ok(routed.delete(dir), `Missing index route: ${dir}`);
   skillCount++;
 }
+assert.deepEqual([...routed], [], 'Index must refer to installed skills');
 async function walk(directory, relative = '') {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     if (relative === '' && entry.name === '.git') continue;
@@ -45,4 +69,8 @@ async function walk(directory, relative = '') {
   }
 }
 await walk(root);
+const tests = (await readdir(join(root, 'scripts'))).filter(file => file.endsWith('.test.mjs')).sort();
+assert.ok(tests.length, 'No workflow tests in package checkout');
+const result = spawnSync(process.execPath, ['--test', ...tests.map(file => join('scripts', file))], { cwd: root, encoding: 'utf8' });
+if (result.status !== 0) throw new Error(result.error?.message || result.stdout + result.stderr);
 console.log(JSON.stringify({ status: 'passed', version: plugin.version, skills: skillCount, validation: 'package only; no authenticated business calls' }));
