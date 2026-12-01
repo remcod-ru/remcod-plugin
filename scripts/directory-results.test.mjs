@@ -138,3 +138,20 @@ test('rejects failures and invalid object payloads at each MCP layer without tru
     assert.equal(result.reason, 'page_unavailable');
   }
 });
+
+test('wrapped pagination preserves verified rows and the retry cursor on a failed later page', () => {
+  const input = { query: 'Project' };
+  const first = { projects: [{ id: 'p1', title: 'Project A' }], pageInfo: { hasMore: true, nextCursor: 'next-page' } };
+  const second = { projects: [{ id: 'p2', title: 'Project B' }], pageInfo: { hasMore: false, nextCursor: null } };
+  const start = { input, response: { jsonrpc: '2.0', id: 1, result: { structuredContent: first } } };
+  const end = { input: { ...input, cursor: 'next-page' }, response: { content: [{ type: 'text', text: JSON.stringify(second) }] } };
+  const run = pages => summarizeDirectory({ tool: 'list_projects', input, pages });
+  const success = run([start, end]);
+  assert.equal(success.complete, true);
+  assert.equal(success.readCount, 2);
+  const failed = run([start, { ...end, response: { isError: true, ...end.response } }]);
+  assert.equal(failed.complete, false);
+  assert.equal(failed.reason, 'page_unavailable');
+  assert.equal(failed.readCount, 1);
+  assert.equal(failed.nextCursor, 'next-page');
+});
