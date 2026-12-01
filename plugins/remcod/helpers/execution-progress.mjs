@@ -1,33 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { decodeMcpObject } from './mcp-result.mjs';
 
 const bases = new Map([
   ['estimate', { remaining: 'leftAgainstEstimate', plan: 'estimatePlan', coverage: 'estimateFactComplete' }],
   ['operational', { remaining: 'leftAgainstExecutionPlan', plan: 'operationalPlan', coverage: 'operationalPlanComplete' }],
 ]);
 const kinds = ['works', 'procurements', 'all'];
-
-function readFailed(value) {
-  return !value || value.isError === true || Boolean(value.error) || value.ok === false ||
-    value.truncated === true || value.complete === false;
-}
-
-function readToolResult(input) {
-  if (readFailed(input)) return null;
-  const result = input.jsonrpc === '2.0' ? input.result : input;
-  if (readFailed(result)) return null;
-  if (result?.structuredContent !== undefined) return result.structuredContent;
-  if (Array.isArray(result?.content)) {
-    const [block] = result.content;
-    if (result.content.length !== 1 || block?.type !== 'text') return null;
-    try {
-      return JSON.parse(block.text);
-    } catch {
-      return null;
-    }
-  }
-  return result;
-}
 
 function rubles(value) {
   return Number.isFinite(value) ? value : null;
@@ -40,9 +19,9 @@ export function summarizeExecutionProgress(input, { estimateId, kind, basis }) {
     throw new TypeError('Укажите ID сметы, категорию works|procurements|all и базу estimate|operational.');
   }
 
-  const result = readToolResult(input);
+  const result = decodeMcpObject(input);
   const empty = { estimateId, kind, basis, remainingRub: null };
-  if (readFailed(result)) {
+  if (!result) {
     return { ...empty, status: 'unavailable', reason: 'read_failed' };
   }
   const { estimate, execution } = result;
