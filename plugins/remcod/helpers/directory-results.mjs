@@ -59,7 +59,13 @@ export function summarizeDirectory({ tool, input = {}, pages }) {
     }
     pageCount++;
     nextCursor = meta.nextCursor;
-    if (!meta.hasMore) return index === pages.length - 1 ? summary(true) : summary(false, 'pages_after_end');
+    if (!meta.hasMore) {
+      if (index !== pages.length - 1) return summary(false, 'pages_after_end');
+      // A cursor traversal is not a stable snapshot. When the first-page
+      // count contradicts the distinct final rows, do not claim a full list.
+      if (totalCount !== undefined && totalCount !== rows.size) return summary(false, 'count_mismatch');
+      return summary(true);
+    }
     if (seenCursors.has(nextCursor) || !result[key].length) {
       nextCursor = null;
       return summary(false, 'pagination_stalled');
