@@ -8,6 +8,7 @@
   "helpers/estimate-readback.mjs",
   "helpers/execution-progress.mjs",
   "helpers/material-takeoff.mjs",
+  "helpers/mcp-result.mjs",
   "mcp.json",
   "plugin.json",
   "skills/remcod-acts-reports/SKILL.md",
