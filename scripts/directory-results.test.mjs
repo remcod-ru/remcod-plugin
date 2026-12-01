@@ -77,3 +77,25 @@ test('does not claim completeness when the server count and final distinct rows 
     assert.equal(result.reason, totalCount === 2 ? null : 'count_mismatch');
   }
 });
+
+test('contradictory counts on the final page never prove completeness', () => {
+  const query = { ...input, includeTotal: true, limit: 1 };
+  for (const totalCount of [0, 2, -1, 1.5, '1', null]) {
+    const page = { input: query, response: { projects: first.response.projects, totalCount, pageInfo: { hasMore: false, nextCursor: null } } };
+    const result = summarizeDirectory({ tool: 'list_projects', input: query, pages: [page] });
+    assert.equal(result.complete, false);
+    assert.equal(result.reason, 'count_mismatch');
+    assert.equal(result.readCount, 1);
+    assert.equal(result.totalCount, undefined);
+  }
+});
+test('legacy omitted count permits enumeration but a failed response or changed initial request does not', () => {
+  const query = { ...input, includeTotal: true, limit: 1 };
+  const page = { input: query, response: { projects: first.response.projects, pageInfo: { hasMore: false, nextCursor: null } } };
+  const run = p => summarizeDirectory({ tool: 'list_projects', input: query, pages: [p] });
+  assert.equal(run(page).complete, true);
+  assert.equal(run({ ...page, response: { ...page.response, ok: false } }).reason, 'page_unavailable');
+  assert.equal(run({ ...page, input: { ...query, includeTotal: false } }).reason, 'request_mismatch');
+  assert.equal(run({ ...page, input: { ...query, limit: 2 } }).reason, 'request_mismatch');
+  assert.equal(run({ ...page, response: { ...page.response, projects: [{ id: ' ', title: 'x' }] } }).reason, 'invalid_rows');
+});
