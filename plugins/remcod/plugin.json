@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "remcod",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "repository": "https://github.com/remcod-ru/remcod-plugin",
   "description": "Сметы, допработы, остаток выполнения в ценах заказчика, технологические карты и расчёт материалов. Проекты, отчёты, акты и финансы REMCOD через MCP.",
   "author": {
