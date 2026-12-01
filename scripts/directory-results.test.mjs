@@ -99,3 +99,42 @@ test('legacy omitted count permits enumeration but a failed response or changed 
   assert.equal(run({ ...page, input: { ...query, limit: 2 } }).reason, 'request_mismatch');
   assert.equal(run({ ...page, response: { ...page.response, projects: [{ id: ' ', title: 'x' }] } }).reason, 'invalid_rows');
 });
+
+test('accepts identical directory data from raw, structured, text and JSON-RPC clients', () => {
+  const payload = { projects: [{ id: 'p1', title: 'Project' }], pageInfo: { hasMore: false, nextCursor: null } };
+  const input = {};
+  const run = response => summarizeDirectory({ tool: 'list_projects', input, pages: [{ input, response }] });
+  const expected = run(payload);
+  assert.equal(expected.complete, true);
+  const structured = { structuredContent: payload, content: [{ type: 'text', text: 'preview only' }] };
+  const text = { content: [{ type: 'text', text: JSON.stringify(payload) }] };
+  for (const value of [structured, text, { jsonrpc: '2.0', id: 1, result: structured }, { jsonrpc: '2.0', id: 2, result: text }]) {
+    assert.deepEqual(run(value), expected);
+  }
+});
+
+test('rejects failures and invalid object payloads at each MCP layer without trusting fallback text', () => {
+  const payload = { projects: [{ id: 'p1', title: 'Project' }], pageInfo: { hasMore: false, nextCursor: null } };
+  const text = [{ type: 'text', text: JSON.stringify(payload) }];
+  const input = {};
+  const run = response => summarizeDirectory({ tool: 'list_projects', input, pages: [{ input, response }] });
+  for (const value of [
+    { isError: true, structuredContent: payload },
+    { jsonrpc: '2.0', error: { code: -32603 }, result: { structuredContent: payload } },
+    { jsonrpc: '1.0', result: { structuredContent: payload } },
+    { jsonrpc: '2.0', result: { isError: true, structuredContent: payload } },
+    { structuredContent: { ...payload, ok: false }, content: text },
+    { structuredContent: { ...payload, truncated: true }, content: text },
+    { structuredContent: null, content: text },
+    { structuredContent: [], content: text },
+    { structuredContent: 0, content: text },
+    { content: [{ type: 'text', text: '{' }] },
+    { content: [...text, ...text] },
+    { content: [{ type: 'resource', resource: { uri: 'file:///example' } }] },
+  ]) {
+    const result = run(value);
+    assert.equal(result.complete, false);
+    assert.equal(result.readCount, 0);
+    assert.equal(result.reason, 'page_unavailable');
+  }
+});
