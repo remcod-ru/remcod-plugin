@@ -64,3 +64,16 @@ test('keeps the server count separate from the number of downloaded records', ()
   page.response = { projects: [], pageInfo: { hasMore: false, nextCursor: null }, totalCount: 0 };
   assert.equal(run().totalCount, 0);
 });
+
+test('does not claim completeness when the server count and final distinct rows disagree', () => {
+  const query = { ...input, includeTotal: true };
+  for (const totalCount of [2, 3]) {
+    const start = { input: query, response: { ...first.response, totalCount } };
+    const end = { input: { ...query, cursor: 'c1' }, response: last.response };
+    const result = summarizeDirectory({ tool: 'list_projects', input: query, pages: [start, end] });
+    assert.equal(result.readCount, 2);
+    assert.equal(result.totalCount, totalCount);
+    assert.equal(result.complete, totalCount === 2);
+    assert.equal(result.reason, totalCount === 2 ? null : 'count_mismatch');
+  }
+});
