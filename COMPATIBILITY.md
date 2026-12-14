@@ -1,6 +1,6 @@
-# ГЕНПОДРЯД (Genpodrad) — подключение AI-клиентов
+# ГЕНПОДРЯД (General Contracting) — подключение AI-клиентов
 
-Продукт: ГЕНПОДРЯД / Genpodrad. Разработчик: REMCOD (ИП Волков Виталий Викторович). Сайт: https://buildgen.ru. Приложение: https://app.buildgen.ru. Единственный OAuth MCP endpoint: https://app.buildgen.ru/api/mcp. Идентификаторы remcod, remcod@remcod, remcod-* и имена серверных инструментов сохранены. Старое название пакета не означает другую компанию. Существующие соединения не удалять и не создавать дубль без необходимости.
+Продукт: ГЕНПОДРЯД / General Contracting. Разработчик: REMCOD (ИП Волков Виталий Викторович). Сайт: https://buildgen.ru. Приложение: https://app.buildgen.ru. Единственный OAuth MCP endpoint: https://app.buildgen.ru/api/mcp. Идентификаторы remcod, remcod@remcod, remcod-* и имена серверных инструментов сохранены. Старое название пакета не означает другую компанию. Существующие соединения не удалять и не создавать дубль без необходимости.
 
 ## ChatGPT и Codex
 
@@ -27,7 +27,7 @@ claude mcp add --transport http remcod https://app.buildgen.ru/api/mcp
 
 ## Grok
 
-В https://grok.com/connectors выбрать New Connector → Custom, имя ГЕНПОДРЯД, URL из заголовка и выполнить доступную авторизацию. Поддержка custom MCP документирована; реальное OAuth-подключение Genpodrad ещё не подтверждено. В xAI/SpaceXSI API remote MCP принимает server_url и server_label; OAuth access token получает и безопасно передаёт вызывающее приложение, а не файл конфигурации. Ограничить tools allowlist для чтения; для записи сохранить явное подтверждение на стороне приложения. Документация: https://docs.x.ai/grok/connectors и https://docs.x.ai/developers/tools/remote-mcp.
+В https://grok.com/connectors выбрать New Connector → Custom, имя ГЕНПОДРЯД, URL из заголовка и выполнить доступную авторизацию. Поддержка custom MCP документирована; реальное OAuth-подключение General Contracting ещё не подтверждено. В xAI/SpaceXSI API remote MCP принимает server_url и server_label; OAuth access token получает и безопасно передаёт вызывающее приложение, а не файл конфигурации. Ограничить tools allowlist для чтения; для записи сохранить явное подтверждение на стороне приложения. Документация: https://docs.x.ai/grok/connectors и https://docs.x.ai/developers/tools/remote-mcp.
 
 ## Cursor и Grok Build
 
@@ -70,4 +70,6 @@ Cursor документирует поддержку Agent Plugins. Для ло�
 
 Использовать HTTPS-домены, а не IP. На 01.12.2026 публичные A records buildgen.ru и app.buildgen.ru ведут на один IPv4; сайт и оба OAuth metadata endpoints доступны, защищённый MCP возвращает 401 без авторизации. Resource metadata: https://app.buildgen.ru/.well-known/oauth-protected-resource/api/mcp; issuer metadata: https://app.buildgen.ru/.well-known/oauth-authorization-server. Подтверждены S256, authorization_code, refresh_token и DCR. CIMD в текущей выдаче не объявлен. IP может меняться; правила firewall сверять с актуальными диапазонами провайдеров, не отключать TLS/RBAC ради совместимости. Реальные OAuth callback, refresh/revocation и установка во всех клиентах требуют отдельных тестов; CI проверяет пакет, а не аккаунты сторонних сервисов.
 
-30 переносимых Agent Skills и индекс поставляются в полном ZIP. Подключение одного remote URL даёт серверные инструменты, но не загружает автоматически локальные инструкции. При отсутствии UI или Node использовать текстовые сценарии. Все записи — draft/review/apply/readback; не передавать сведения другому сервису без явного пользовательского запроса.
+34 переносимых Agent Skills и индекс поставляются в полном ZIP. Подключение одного remote URL даёт серверные инструменты, но не загружает автоматически локальные инструкции. При отсутствии UI или Node использовать текстовые сценарии. Все записи — draft/review/apply/readback; не передавать сведения другому сервису без явного пользовательского запроса.
+
+Кандидат 0.9.0: при наличии на сервере инструментов `list_agent_skills` и `get_agent_skill` MCP-only клиент может получать инструкции по запросу. До развёртывания backend это не гарантируется.

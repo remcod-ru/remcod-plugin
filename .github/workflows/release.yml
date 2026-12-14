@@ -31,7 +31,7 @@ jobs:
           node scripts/check.mjs
           version="$(node -p "require('./plugins/remcod/plugin.json').version")"
           [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
-          test "$(head -n 1 RELEASE.md)" = "# Genpodrad Plugin $version"
+          test "$(head -n 1 RELEASE.md)" = "# General Contracting Plugin $version"
           grep -Fq "**Версия:** $version." plugins/remcod/README.md
           echo "RELEASE_VERSION=$version" >> "$GITHUB_ENV"
       - name: Build ZIP and checksums
@@ -64,5 +64,5 @@ jobs:
             test "$latest" != "$tag"
           fi
           file="remcod-plugin-$RELEASE_VERSION.zip"
-          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Genpodrad Plugin $RELEASE_VERSION" --notes-file RELEASE.md --latest "$RUNNER_TEMP/release-assets/$file" "$RUNNER_TEMP/release-assets/$file.sha256"
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "General Contracting Plugin $RELEASE_VERSION" --notes-file RELEASE.md --latest "$RUNNER_TEMP/release-assets/$file" "$RUNNER_TEMP/release-assets/$file.sha256"
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,isPrerelease,assets,url
