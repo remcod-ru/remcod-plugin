@@ -66,16 +66,19 @@ try {
     ...files.map(file => manifest.name + "/" + file),
   ].sort();
   const archive = join(staging, "package.zip");
+  // Info-ZIP also reads options from the environment, including defaults
+  // that rewrite line endings. Only pass the tool path and fixed locale.
+  const env = { PATH: process.env.PATH, LC_ALL: "C", TZ: "UTC" };
   const zipped = spawnSync("zip", ["-X", "-q", archive, "-@"], {
     cwd: staging,
-    env: { ...process.env, TZ: "UTC" },
+    env,
     input: expectedEntries.join("\n") + "\n",
     encoding: "utf8",
   });
   if (zipped.error) throw zipped.error;
   if (zipped.status !== 0) throw new Error(zipped.stderr || "zip failed");
 
-  const listing = spawnSync("unzip", ["-Z1", archive], { encoding: "utf8" });
+  const listing = spawnSync("unzip", ["-Z1", archive], { env, encoding: "utf8" });
   if (listing.error) throw listing.error;
   if (listing.status !== 0) throw new Error(listing.stderr || "unzip listing failed");
 
@@ -86,6 +89,17 @@ try {
   assert.ok(entries.includes(`${manifest.name}/plugin.json`), "plugin.json must be inside the plugin directory");
   assert.ok(entries.includes(`${manifest.name}/mcp.json`), "mcp.json must be inside the plugin directory");
   assert.ok(entries.some((entry) => entry.startsWith(`${manifest.name}/skills/`)), "skills must be inside the plugin directory");
+
+  // A correct file listing alone does not guarantee a faithful export.
+  const extracted = join(staging, "verified");
+  const unpacked = spawnSync("unzip", ["-q", archive, "-d", extracted], { env, encoding: "utf8" });
+  if (unpacked.error) throw unpacked.error;
+  if (unpacked.status !== 0) throw new Error(unpacked.stderr || "archive extraction failed");
+  for (const file of files) {
+    const source = await readFile(join(pluginRoot, file));
+    const packaged = await readFile(join(extracted, manifest.name, file));
+    assert.ok(packaged.equals(source), `archive content differs: ${file}`);
+  }
 
   await copyFile(archive, output, constants.COPYFILE_EXCL);
   console.log(JSON.stringify({ status: "passed", version: manifest.version, packageRoot: manifest.name, entries: entries.length, archive: output }, null, 2));
